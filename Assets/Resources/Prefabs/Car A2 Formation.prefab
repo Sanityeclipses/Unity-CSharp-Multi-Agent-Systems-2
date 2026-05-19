@@ -113,6 +113,11 @@ PrefabInstance:
       propertyPath: m_Layer
       value: 2
       objectReference: {fileID: 0}
+    - target: {fileID: 4295445410214503362, guid: 65673a94426544fca92f038196f10b08,
+        type: 3}
+      propertyPath: m_Enabled
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 4554350674025783023, guid: 65673a94426544fca92f038196f10b08,
         type: 3}
       propertyPath: m_Layer
@@ -177,6 +182,21 @@ PrefabInstance:
         type: 3}
       propertyPath: m_Layer
       value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 7052515895048335893, guid: 65673a94426544fca92f038196f10b08,
+        type: 3}
+      propertyPath: m_Enabled
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7052515895048335893, guid: 65673a94426544fca92f038196f10b08,
+        type: 3}
+      propertyPath: driveInCircle
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 7074278250891648696, guid: 65673a94426544fca92f038196f10b08,
+        type: 3}
+      propertyPath: m_Enabled
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 7482047817320985109, guid: 65673a94426544fca92f038196f10b08,
         type: 3}
@@ -251,11 +271,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 41e3ed8e4bad1460bab1197f7e90db2a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  my_target: {fileID: 0}
-  target_velocity: {x: 0, y: 0, z: 0}
   my_rigidbody: {fileID: 0}
   hasPassedCurrentGate: 0
-  debug: 1
+  leader: {fileID: 0}
   k_p: 2
   k_d: 0.5
   shouldMove: 1
