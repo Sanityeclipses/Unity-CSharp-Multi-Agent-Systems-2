@@ -140,8 +140,8 @@ public class AIP3FormationCar : MonoBehaviour
 
         Vector3 startPosition = transform.position;
         waypoints.Add(startPosition);
-        float gateApproachDistance = 3.0f;
-        float gateExitDistance = 3.0f;
+        float gateApproachDistance = 2.0f;
+        float gateExitDistance = 2.0f;
         // Determine the gate number based on the car number (i)
         foreach (GameObject gateGroup in gateGroups)
         {

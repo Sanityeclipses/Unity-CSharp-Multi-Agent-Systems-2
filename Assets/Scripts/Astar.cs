@@ -645,7 +645,7 @@ public class AStar
 
                 // Check if the distance to the next node is at least 8 units
                 float dist = Vector3.Distance(m_MapManager.grid.LocalToWorld(interpolatedPoint), m_MapManager.grid.LocalToWorld(endNode));
-                if (dist >= 8.5f)
+                if (dist >= 3.5f)
                 {
                     float x = interpolatedPoint.x;
                     float z = interpolatedPoint.z;
