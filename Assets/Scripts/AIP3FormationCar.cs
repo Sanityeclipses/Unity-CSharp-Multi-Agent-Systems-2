@@ -21,16 +21,19 @@ public class AIP3FormationCar : MonoBehaviour
     [Header("Controller")]
     [SerializeField]
     Rigidbody my_rigidbody;
-    List<Node> masterPath = new List<Node>();
-    private List<Node> my_path;
-    private int pathIndex = 0;
-    private int my_pathIndex = 0;
+    private float speedLogTimer = 0f;
+
     List<Vector3> waypoints = new List<Vector3>();
     List<Node> classNodes;
     public bool hasPassedCurrentGate = false;
     List<Vector3> fullPath = new List<Vector3>();
     private BoxCollider carCollider;
-
+    float next_taget_index = 6f;
+    private Vector3 targetPos;
+    private Vector3 Old_targetPos;
+    float k_p = 2f;
+    float k_d = 1f;
+    float breaking_distance = 0.70f;
 
     [Header("Pathfinding")]
     [SerializeField]
@@ -39,20 +42,14 @@ public class AIP3FormationCar : MonoBehaviour
     Vector3 gatePosition;
     [Header("Virtual Structure")]
     int leaderNumber = 2; // from left to right 2 4 0 3 1
-    public float k_p = 2f;
+    private int targetIndex = 0;
+    List<int> gatePathIndices = new List<int>();
 
-    public float k_d = 0.5f;
-
-    private float maxSpeed = 20f; // need a doublecheck
-    public bool shouldMove = true;
     private int currentGateIndex = 0;
-    private List<GameObject> gates = new List<GameObject>(); // list for distance/formation checking
 
     private void Start()
 
     {
-
-
         // get the car controller and rigidbody
         m_Car = GetComponent<CarController>();
         my_rigidbody = GetComponent<Rigidbody>();
@@ -60,7 +57,7 @@ public class AIP3FormationCar : MonoBehaviour
             .Find("Colliders/ColliderBottom")
             .gameObject
             .GetComponent<BoxCollider>();
-        Debug.Log("carCollider = " + carCollider);
+        //Debug.Log("carCollider = " + carCollider);
         mapManager = FindObjectOfType<MapManager>();
 
         // get the obstacle map
@@ -201,7 +198,32 @@ public class AIP3FormationCar : MonoBehaviour
             }
 
             fullPath.AddRange(segmentPath);
+
+            // one checkpoint per gate, instead of both infront and after the gate
+            bool endedAtAfterGate = (i + 1) % 2 == 0;
+
+            if (endedAtAfterGate)
+            {
+                gatePathIndices.Add(fullPath.Count - 1);
+            }
         }
+
+        if (fullPath.Count > 5 && fullPath.Count < 10)
+        {
+            breaking_distance = 0.99f;
+            next_taget_index = 12f;
+            k_p = 1.4f;
+            k_d = 0.1f;
+        }
+        else if (fullPath.Count > 12 && fullPath.Count < 16)
+        {
+            k_d = 0.1f;
+        }
+        else if (fullPath.Count > 18 && fullPath.Count < 25)
+        {
+            k_d = 0.7f;
+        }
+
 
         for (int i = 0; i < fullPath.Count - 1; i++)
         {
@@ -213,39 +235,9 @@ public class AIP3FormationCar : MonoBehaviour
             );
         }
 
-
-        // Loop through all gate groups to create the master path list
-        for (int j = 0; j < gateGroups.Count; j++)
-        {
-            // make sure we dont look at start or goal
-            foreach (GameObject go in obstacleMap.obstacleObjects) if (!go.name.Equals("startSquare") && !go.name.Contains("targetGate"))
-            {
-
-            }
-
-
-            // get this gate group
-            GameObject gateGroup = gateGroups[j];
-            gatePosition = gateGroup.transform.GetChild(carNumber).position;
-            GameObject gate = gateGroup.transform.GetChild(carNumber).gameObject;
-
-            // add gate to list for distance/formation checking during path execution
-            gates.Add(gate);
-
-
-            Vector3 gateForward = gateGroup.transform.GetChild(carNumber).forward;
-            float gateWidth = 8.0f; // Example width or determine dynamically if possible
-
-            // Calculate right vector relative to gate's forward direction
-            Vector3 gateRight = Quaternion.Euler(0, 90, 0) * gateForward;
-            Vector3 off_set = gateRight * (gateWidth / 2);
-
-            // Adjust nextGate position by offset
-            Vector3 nextGate = gatePosition - off_set;
-
-        }
-
-
+        targetIndex = 0;
+        targetPos = mapManager.grid.LocalToWorld(fullPath[0]);
+        Old_targetPos = targetPos;
 
     }
     private List<Vector3> CreateSmoothedPathKeepEndpoints(List<Vector3> originalPath)
@@ -304,44 +296,264 @@ public class AIP3FormationCar : MonoBehaviour
 
         return point;
     }
+    float RemainingPathDistanceToIndex(int fromIndex, int gatePathIndex)
+    {
+        if (fromIndex >= gatePathIndex)
+        {
+            return 0f;
+        }
+        float distance = Vector3.Distance(
+            transform.position,
+            mapManager.grid.LocalToWorld(fullPath[fromIndex])
+        );
+
+        for (int i = fromIndex; i < gatePathIndex && i < fullPath.Count - 1; i++)
+        {
+            distance += Vector3.Distance(
+                mapManager.grid.LocalToWorld(fullPath[i]),
+                mapManager.grid.LocalToWorld(fullPath[i + 1])
+            );
+        }
+
+        return distance;
+    }
+    public bool HasPassedGate(int gateIndex)
+    {
+        return gateIndex < gatePathIndices.Count &&
+               targetIndex >= gatePathIndices[gateIndex];
+    }
+    private int GateStartPathIndex(int gateIndex)
+    {
+        if (gateIndex == 0)
+        {
+            return 0;
+        }
+
+        return gatePathIndices[gateIndex - 1];
+    }
+
+    private float PathDistanceBetweenIndices(int startIndex, int endIndex)
+    {
+        float distance = 0f;
+
+        for (int i = startIndex; i < endIndex && i < fullPath.Count - 1; i++)
+        {
+            distance += Vector3.Distance(
+                mapManager.grid.LocalToWorld(fullPath[i]),
+                mapManager.grid.LocalToWorld(fullPath[i + 1])
+            );
+        }
+
+        return distance;
+    }
+
+    public float RemainingPercentToGate(int gateIndex)
+    {
+        if (gateIndex >= gatePathIndices.Count)
+        {
+            return 0f;
+        }
+
+        int startIndex = GateStartPathIndex(gateIndex);
+        int endIndex = gatePathIndices[gateIndex];
+
+        float totalDistance = PathDistanceBetweenIndices(startIndex, endIndex);
+
+        if (totalDistance <= 0.001f)
+        {
+            return 0f;
+        }
+
+        float remainingDistance = RemainingPathDistanceToIndex(targetIndex, endIndex);
+
+        return Mathf.Clamp01(remainingDistance / totalDistance);
+    }
+
+
+    public float RemainingDistanceToGate(int gateIndex)
+    {
+        if (gateIndex >= gatePathIndices.Count)
+        {
+            return 0f;
+        }
+
+        return RemainingPathDistanceToIndex(targetIndex, gatePathIndices[gateIndex]);
+    }
+    private bool AllCarsPassedGate(int gateIndex)
+    {
+        foreach (GameObject car in m_OtherCars)
+        {
+            AIP3FormationCar ai = car.GetComponent<AIP3FormationCar>();
+
+            if (!ai.HasPassedGate(gateIndex))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
 
     private void FixedUpdate()
     {
-        bool allCarsPassed = true;
-
-
-        // formation checking by comparing distances to gate between cars
-        if (currentGateIndex < gates.Count)
+        if (currentGateIndex < gatePathIndices.Count)
         {
-            GameObject currentTargetGate = gates[currentGateIndex];
-            Vector3 gatePosition = currentTargetGate.transform.position;
-            Vector3 gateForward = currentTargetGate.transform.forward;
+            hasPassedCurrentGate = HasPassedGate(currentGateIndex);
 
-            foreach (GameObject car in m_OtherCars)
+            if (AllCarsPassedGate(currentGateIndex))
             {
-
-
+                currentGateIndex++;
+                hasPassedCurrentGate = false;
             }
+        }
 
-            if (allCarsPassed)
+
+        float myRemainingPercent = RemainingPercentToGate(currentGateIndex);
+        float maxRemainingPercent = myRemainingPercent;
+
+        foreach (GameObject car in m_OtherCars)
+        {
+            AIP3FormationCar ai = car.GetComponent<AIP3FormationCar>();
+            maxRemainingPercent = Mathf.Max(
+                maxRemainingPercent,
+                ai.RemainingPercentToGate(currentGateIndex)
+            );
+        }
+
+        // adjust how how of the distance in percentage that we consider em as being ahead
+        // 1% (0.01) not good
+        bool iAmAhead = myRemainingPercent < maxRemainingPercent - 0.07f;
+        Vector3 carPos_World = transform.position;
+        float forwardSpeed = Vector3.Dot(my_rigidbody.velocity, transform.forward);
+
+        // speedLogTimer += Time.fixedDeltaTime;
+        // if (speedLogTimer >= 0.5f)
+        // {
+        //     Debug.Log("Forward speed m/s: " + forwardSpeed +
+        //               " | km/h: " + (forwardSpeed * 3.6f));
+        //     speedLogTimer = 0f;
+        // }
+
+        Vector3 target_position1 = mapManager.grid.LocalToWorld(fullPath[targetIndex]);
+
+        if (Vector3.Distance(carPos_World, target_position1) < next_taget_index)
+        {
+            if (targetIndex < fullPath.Count - 1)
             {
+                targetIndex += 1;
+                Old_targetPos = targetPos;
+            }
+        }
 
+        Vector3 targetPos_local = fullPath[targetIndex];
+        targetPos = mapManager.grid.LocalToWorld(targetPos_local);
+        //Debug.DrawLine(carPos_World, targetPos, Color.yellow);
+
+        Vector3 targetVelocity = 0.05f * (targetPos - Old_targetPos) / Time.fixedDeltaTime;
+
+        Vector3 position_error = (targetPos - carPos_World) * 0.1f;
+        Vector3 velocity_error = (targetVelocity - my_rigidbody.velocity) * 0.1f;
+
+        Vector3 desired_acceleration = k_p * position_error + k_d * velocity_error;
+
+        float steering = Vector3.Dot(desired_acceleration, transform.right);
+        float acceleration = Vector3.Dot(desired_acceleration, transform.forward);
+        acceleration = Mathf.Clamp(acceleration, -1f, 1f);
+
+        steering = Mathf.Clamp(steering, -1f, 1f);
+
+        Debug.DrawLine(targetPos, targetPos + targetVelocity, Color.red);
+        //Debug.DrawLine(transform.position, transform.position + my_rigidbody.velocity, Color.blue);
+        //Debug.DrawLine(transform.position, transform.position + desired_acceleration, Color.black);
+
+        // prevent gate skip
+        bool iPassedCurrentFormationGate = currentGateIndex < gatePathIndices.Count && HasPassedGate(currentGateIndex);
+
+        bool allPassedCurrentFormationGate =
+            currentGateIndex < gatePathIndices.Count &&
+            AllCarsPassedGate(currentGateIndex);
+
+        bool shouldStopAtGate =
+            iPassedCurrentFormationGate &&
+            !allPassedCurrentFormationGate;
+        // emergency stop, if any car happens to be aiming at the next gate set
+        if (iPassedCurrentFormationGate)
+        {   Debug.Log("SOS brake");
+            acceleration = 0f;
+        }
+        if (shouldStopAtGate)
+        {
+            Vector3 p = transform.position + Vector3.up * 3f;
+            float s = 2f;
+
+            Debug.DrawLine(p - transform.right * s, p + transform.right * s, Color.red);
+            Debug.DrawLine(p - transform.forward * s, p + transform.forward * s, Color.red);
+
+            m_Car.Move(steering, 0f, -1f, 0f);
+            return;
+        }
+
+        if (iAmAhead)
+        {
+            Vector3 p = transform.position + Vector3.up * 3f;
+            float s = 2f;
+
+            Debug.DrawLine(p - transform.right * s, p + transform.right * s, Color.magenta);
+            Debug.DrawLine(p - transform.forward * s, p + transform.forward * s, Color.magenta);
+        }
+        if (iAmAhead && acceleration > 0f)
+        {
+            acceleration = -0.8f;
+        }
+        // final distance reached
+        if (targetIndex > fullPath.Count - 2)
+        {
+            Debug.Log("arrived");
+            m_Car.Move(steering, 0f, -1f, 0f);
+        }
+        else
+        {
+            float Velo_direction = Vector3.Dot(my_rigidbody.velocity.normalized, transform.forward);
+            // adjust these
+            if (Vector3.Dot(transform.forward, my_rigidbody.velocity) > 15f)
+            {
+                acceleration *= -0.1f;
+                float handbrake = 0f;
+
+                if (Vector3.Dot(transform.forward, my_rigidbody.velocity) > 30f)
+                {
+                    handbrake = 1f;
+                }
+                else if (Vector3.Dot(transform.forward, my_rigidbody.velocity) > 20f)
+                {
+                    handbrake = 0.5f;
+                }
+                m_Car.Move(steering, acceleration, acceleration, handbrake);
             }
             else
             {
+                // car moving backward, PD wants backward acc
+                if (acceleration < 0 && Velo_direction < 0)
+                {
+                    m_Car.Move(-steering, 0, acceleration, 0f);
+                }
+                // car moving backward, PD wants forward acc
+                else if (acceleration > 0 && Velo_direction < 0)
+                {
+                    m_Car.Move(-steering, acceleration, 0, 0);
+                }
+                // normal case
+                else
+                {
+                    m_Car.Move(steering, acceleration, 0, 0f);
+                }
 
             }
-
-
-
-            foreach (GameObject otherCar in m_OtherCars)
-            {
-
-            }
-
         }
+
         // Temporary idle command while path planning is being rebuilt.
-        m_Car.Move(0f, 0f, 0f, 0f);
+        //m_Car.Move(0f, 0f, 0f, 0f);
     }
 
 

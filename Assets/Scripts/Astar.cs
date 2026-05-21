@@ -1,5 +1,5 @@
-#define C_SPACE_OBSTACLE_MAP
-#define DEBUG_BOUNDS
+//#define C_SPACE_OBSTACLE_MAP
+//#define DEBUG_BOUNDS
 using System.Collections.Generic;
 using UnityEngine;
 using System;
@@ -422,7 +422,7 @@ public class AStar
                 }
             }
         }
-        Debug.Log("A* edge count = " + edgeCount);
+        //Debug.Log("A* edge count = " + edgeCount);
         ConnectToClosestAstar_Nodes();
     }
 
@@ -702,10 +702,10 @@ public class AStar
         m_StartIsRealStart = startIsRealStart;
         m_CarCollider = carCollider;
         InitializeGraph();
-        Debug.Log("Connecting A* nodes. Graph count = " + m_Graph.Count);
+        //Debug.Log("Connecting A* nodes. Graph count = " + m_Graph.Count);
         ConnectAstar_Nodes();
 
-        Debug.Log("AStar car collider = " + carCollider);
+        //Debug.Log("AStar car collider = " + carCollider);
     }
 
 }
