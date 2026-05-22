@@ -1,15 +1,8 @@
 using System.Collections.Generic;
 using UnityEngine;
-using Imported.StandardAssets.Vehicles.Car.Scripts;
-using Scripts.Map;
-using Scripts.Game;
-using System.Linq;
-using UnityEditor.Experimental.GraphView;
-using UnityEngine.Rendering;
-using System;
 using Vector2 = UnityEngine.Vector2;
 using Vector3 = UnityEngine.Vector3;
-using System.IO;
+
 
 public class VelocityObstacle
 {
@@ -27,11 +20,17 @@ public class VelocityObstacle
 
     public Rigidbody[] GetNeighboursInRadius(GameObject owner, GameObject[] otherCars, float radius)
     {
+
         List<Rigidbody> neighbours = new List<Rigidbody>();
 
         for (int i = 0; i < otherCars.Length; i++)
         {
             if (otherCars[i] == owner)
+            {
+                continue;
+            }
+            AIP1TrafficCar trafficCar = otherCars[i].GetComponent<AIP1TrafficCar>();
+            if (trafficCar != null && trafficCar.HasReachedGoal())
             {
                 continue;
             }
@@ -88,7 +87,7 @@ public class VelocityObstacle
             {
                 distanceBA = agentRadius + obstacleRadius;
             }
-
+            // adjust
             float maxAngleDiffRadians = Mathf.PI / 6f;
             Vector3 relativeObstaclePosition = obstaclePosition - currentPosition;
             float thetaBA = Mathf.Atan2(relativeObstaclePosition.z, relativeObstaclePosition.x);
@@ -120,7 +119,9 @@ public class VelocityObstacle
             float objectSizeFromThisDirection =
                 Vector3.Distance(objectBounds.ClosestPoint(currentPosition), obstaclePosition) + 2f;
 
-            Vector3 translationBA = currentVelocity;
+            //Vector3 translationBA = currentVelocity;
+            Vector3 translationBA = Vector3.zero;
+
             float distanceBA = Vector3.Distance(obstaclePosition, currentPosition);
             if (distanceBA < agentRadius + objectSizeFromThisDirection)
             {
@@ -198,7 +199,46 @@ public class VelocityObstacle
                 }
             }
         }
+        // // Also sample a smaller reverse fan. This gives RVO a way to back out
+        // // when forward velocities are blocked.
+        // Vector3 reverseForward = -ownerTransform.forward;
+        // float reverseBaseTheta = Mathf.Atan2(reverseForward.z, reverseForward.x);
+        // float reverseMaxSpeed = maxSpeed * 0.4f;
 
+        // for (int i = -angleResolution / 2; i <= angleResolution / 2; i++)
+        // {
+        //     float theta = reverseBaseTheta + i * Mathf.PI / (4f * angleResolution);
+
+        //     for (int j = velocityStart; j < velocityResolution; j++)
+        //     {
+        //         float radius = j * reverseMaxSpeed / velocityResolution;
+        //         Vector3 newVelocity = new Vector3(
+        //             radius * Mathf.Cos(theta),
+        //             preferredVelocity.y,
+        //             radius * Mathf.Sin(theta)
+        //         );
+
+        //         (bool suitable, float hCost) =
+        //             CheckVelocity(ownerTransform, allVO, newVelocity, currentPosition, currentTurnAngle);
+
+        //         if (suitable)
+        //         {
+        //             suitableVelocities.Add(newVelocity);
+        //             suitableVelocitiesHCost.Add(hCost);
+        //         }
+        //         else
+        //         {
+        //             unsuitableVelocities.Add(newVelocity);
+        //             unsuitableVelocitiesHCost.Add(hCost);
+        //         }
+
+        //         if (availableVelocitiesDebug)
+        //         {
+        //             Color drawColor = suitable ? Color.cyan : Color.gray;
+        //             DrawVelocityCross(ownerTransform.position, newVelocity, drawColor);
+        //         }
+        //     }
+        // }
         if (suitableVelocities.Count > 0)
         {
             float minCost = float.MaxValue;
@@ -276,7 +316,7 @@ public class VelocityObstacle
         Vector3 newVelocity,
         Vector3 currentPosition,
         float currentTurnAngle,
-        bool useModel = true)
+        bool useModel = false)
     {
         Vector3 motionVelocity;
         if (useModel)
@@ -312,7 +352,7 @@ public class VelocityObstacle
 
         foreach (VO newVO in allVO)
         {
-            Vector3 difference = motionVelocity + newVO.translationBA;
+            Vector3 difference = motionVelocity - newVO.translationBA;
             float thetaDifference = Mathf.Atan2(difference.z, difference.x);
             float distanceToCollision = Mathf.Max(
                 newVO.totalRadius,

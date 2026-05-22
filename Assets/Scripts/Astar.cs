@@ -263,7 +263,7 @@ public class AStar
         }
         return true;
     }
-    
+
 
     private Astar_Node FindClosestAstar_Node(Vector3 point)
     {
@@ -645,20 +645,28 @@ public class AStar
 
                 // Check if the distance to the next node is at least 8 units
                 float dist = Vector3.Distance(m_MapManager.grid.LocalToWorld(interpolatedPoint), m_MapManager.grid.LocalToWorld(endNode));
-                if (dist >= 3.5f)
-                {
-                    float x = interpolatedPoint.x;
-                    float z = interpolatedPoint.z;
-                    float halfSize = 0.01f;
-                    Debug.DrawLine(m_MapManager.grid.LocalToWorld(new Vector3(x - halfSize, 0, z + halfSize)), m_MapManager.grid.LocalToWorld(new Vector3(x + halfSize, 0, z - halfSize)), Color.red, 10000f);
-                    Debug.DrawLine(m_MapManager.grid.LocalToWorld(new Vector3(x - halfSize, 0, z - halfSize)), m_MapManager.grid.LocalToWorld(new Vector3(x + halfSize, 0, z + halfSize)), Color.red, 10000f);
+                // if (dist >= 8.5f)
+                // {
+                //     float x = interpolatedPoint.x;
+                //     float z = interpolatedPoint.z;
+                //     float halfSize = 0.01f;
+                //     Debug.DrawLine(m_MapManager.grid.LocalToWorld(new Vector3(x - halfSize, 0, z + halfSize)), m_MapManager.grid.LocalToWorld(new Vector3(x + halfSize, 0, z - halfSize)), Color.red, 10000f);
+                //     Debug.DrawLine(m_MapManager.grid.LocalToWorld(new Vector3(x - halfSize, 0, z - halfSize)), m_MapManager.grid.LocalToWorld(new Vector3(x + halfSize, 0, z + halfSize)), Color.red, 10000f);
 
-                    path.Add(interpolatedPoint);
+                    //     path.Add(interpolatedPoint);
 
-                }
-                // else{
+                    // }
+                // else
+                // {
                 //     path.Add(interpolatedPoint);
                 // }
+                path.Add(interpolatedPoint);
+                float x = interpolatedPoint.x;
+                float z = interpolatedPoint.z;
+                float halfSize = 0.01f;
+                Debug.DrawLine(m_MapManager.grid.LocalToWorld(new Vector3(x - halfSize, 0, z + halfSize)), m_MapManager.grid.LocalToWorld(new Vector3(x + halfSize, 0, z - halfSize)), Color.red, 10000f);
+                Debug.DrawLine(m_MapManager.grid.LocalToWorld(new Vector3(x - halfSize, 0, z - halfSize)), m_MapManager.grid.LocalToWorld(new Vector3(x + halfSize, 0, z + halfSize)), Color.red, 10000f);
+
             }
 
             if (se_dist <= 10f)
