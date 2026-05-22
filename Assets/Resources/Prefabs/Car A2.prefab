@@ -93,6 +93,11 @@ PrefabInstance:
       propertyPath: m_Layer
       value: 2
       objectReference: {fileID: 0}
+    - target: {fileID: 2821545983584829663, guid: 59697cdff9e8a19489c9afa3022922f6,
+        type: 3}
+      propertyPath: m_Enabled
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 3210923236949252657, guid: 59697cdff9e8a19489c9afa3022922f6,
         type: 3}
       propertyPath: m_Layer
@@ -107,6 +112,11 @@ PrefabInstance:
         type: 3}
       propertyPath: m_Layer
       value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 4214689981708984069, guid: 59697cdff9e8a19489c9afa3022922f6,
+        type: 3}
+      propertyPath: m_Enabled
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 4527708808987648552, guid: 59697cdff9e8a19489c9afa3022922f6,
         type: 3}
@@ -256,5 +266,4 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   carNumber: 0
-  my_target: {fileID: 0}
   target_velocity: {x: 0, y: 0, z: 0}

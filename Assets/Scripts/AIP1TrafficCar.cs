@@ -24,11 +24,11 @@ public class AIP1TrafficCar : MonoBehaviour
     List<Vector3> fullPath = new List<Vector3>();
     private Vector3 Old_targetPos;
 
-    float next_taget_index = 10f;
+    float next_taget_index = 8f;
 
-    
+
     private Vector3 targetPos;
-   
+
     private float k_p = 5f;
     private float k_d = 0.5f;
 
@@ -37,7 +37,7 @@ public class AIP1TrafficCar : MonoBehaviour
     private int targetIndex = 0;
     private float stuckTimer = 0f;
     private float reverseTimer = 0f;
-    private const float stuckSpeedThreshold = 0.25f;
+    private const float stuckSpeedThreshold = 0.3f;
     private const float stuckTimeThreshold = 2.0f;
     private const float reverseDuration = 2.0f;
     private const float reverseAcceleration = -1.0f;
@@ -65,9 +65,9 @@ public class AIP1TrafficCar : MonoBehaviour
 
         // initialize RVO
         velocityObstacle = new VelocityObstacle();
-        velocityObstacle.maxSpeed = 20f; // match your observed car speed
+        velocityObstacle.maxSpeed = 15f; // match your observed car speed
         velocityObstacle.neighbourRadius = 70f;
-        velocityObstacle.pathWeight = 0.15f;
+        velocityObstacle.pathWeight = 0.2f;
         velocityObstacle.agentRadius = 6f;
         velocityObstacle.obstacleRadius = 6f;
         velocityObstacle.timeHorizon = 5f;
@@ -223,6 +223,8 @@ public class AIP1TrafficCar : MonoBehaviour
         {
             return;
         }
+        // car moving backward, PD wants backward acc
+
         else if (acceleration < 0 && Velo_direction < 0)
         {
             m_Car.Move(-steering, 0, acceleration, 0f);
@@ -265,18 +267,20 @@ public class AIP1TrafficCar : MonoBehaviour
 
             Vector3 p = transform.position + Vector3.up * 4f;
             float s = 2f;
-            Debug.DrawLine(p - transform.right * s, p + transform.right * s, new Color(1f, 0.5f, 0f));
-            Debug.DrawLine(p - transform.forward * s, p + transform.forward * s, new Color(1f, 0.5f, 0f));
+            Color stuckColor = new Color(1f, 0.1f, 0f);
+
+            Debug.DrawLine(p - transform.right * s, p + transform.right * s, stuckColor);
+            Debug.DrawLine(p - transform.forward * s, p + transform.forward * s, stuckColor);
 
             m_Car.Move(-steering, reverseAcceleration, reverseAcceleration, 0f);
             return true;
         }
 
-        bool tryingToMove = acceleration > 0.2f;
+        //bool tryingToMove = Mathf.Abs(acceleration) > 0.3f;
         bool barelyMoving = my_rigidbody.velocity.magnitude < stuckSpeedThreshold;
         bool targetNotReached = Vector3.Distance(transform.position, targetPos) > next_taget_index;
 
-        if (tryingToMove && barelyMoving && targetNotReached)
+        if (barelyMoving && targetNotReached)
         {
             stuckTimer += Time.fixedDeltaTime;
         }
