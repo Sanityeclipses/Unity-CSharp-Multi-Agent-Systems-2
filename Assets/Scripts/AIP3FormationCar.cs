@@ -51,6 +51,7 @@ public class AIP3FormationCar : MonoBehaviour
     float handbrake = 0f;
     private float stuckTimer = 0f;
     private float reverseTimer = 0f;
+    private bool useVO;
     private const float stuckSpeedThreshold = 0.25f;
     private const float stuckTimeThreshold = 1.5f;
     private const float reverseDuration = 0.7f;
@@ -74,12 +75,15 @@ public class AIP3FormationCar : MonoBehaviour
         obstacleObjects = obstacleMap.obstacleObjects.ToArray();
 
         velocityObstacle = new VelocityObstacle();
-        velocityObstacle.maxSpeed = 20f; // match your observed car speed
-        velocityObstacle.neighbourRadius = 25f;
+        velocityObstacle.maxSpeed = 15f; // match your observed car speed
+        velocityObstacle.neighbourRadius = 15f;
+        velocityObstacle.pathWeight = 0.9f;
         velocityObstacle.agentRadius = 5f;
         velocityObstacle.obstacleRadius = 5f;
         velocityObstacle.timeHorizon = 5f;
         velocityObstacle.availableVelocitiesDebug = true;
+
+        velocityObstacle.candidateFanHalfAngleRadians = 0.2f;
 
         // update list of cars
         m_OtherCars = GameObject.FindGameObjectsWithTag("Player").OrderBy(car => car.transform.position.x).ToArray();
@@ -525,11 +529,11 @@ public class AIP3FormationCar : MonoBehaviour
             return true;
         }
 
-        bool tryingToMove = acceleration > 0.2f;
+        //bool tryingToMove = acceleration > 0.2f;
         bool barelyMoving = my_rigidbody.velocity.magnitude < stuckSpeedThreshold;
         bool targetNotReached = Vector3.Distance(transform.position, targetPos) > next_taget_index;
 
-        if (tryingToMove && barelyMoving && targetNotReached)
+        if (barelyMoving && targetNotReached)
         {
             stuckTimer += Time.fixedDeltaTime;
         }
@@ -549,6 +553,21 @@ public class AIP3FormationCar : MonoBehaviour
         return false;
     }
 
+    private bool HasPassedTargetIndex(Vector3 carPosWorld)
+    {
+        if (targetIndex >= fullPath.Count - 1)
+        {
+            return false;
+        }
+
+        Vector3 currentTarget = mapManager.grid.LocalToWorld(fullPath[targetIndex]);
+        Vector3 nextTarget = mapManager.grid.LocalToWorld(fullPath[targetIndex + 1]);
+
+        Vector3 segment = nextTarget - currentTarget;
+        Vector3 fromTargetToCar = carPosWorld - currentTarget;
+
+        return Vector3.Dot(fromTargetToCar, segment) > 0f;
+    }
 
     private void FixedUpdate()
     {
@@ -594,12 +613,31 @@ public class AIP3FormationCar : MonoBehaviour
 
         Vector3 target_position1 = mapManager.grid.LocalToWorld(fullPath[targetIndex]);
 
-        if (Vector3.Distance(carPos_World, target_position1) < next_taget_index)
+        if (useVO)
         {
-            if (targetIndex < fullPath.Count - 1)
+            while (targetIndex < fullPath.Count - 1)
             {
-                targetIndex += 1;
+                Vector3 targetWorld = mapManager.grid.LocalToWorld(fullPath[targetIndex]);
+                bool closeEnough = Vector3.Distance(carPos_World, targetWorld) < next_taget_index;
+                bool passedTarget = HasPassedTargetIndex(carPos_World);
+
+                if (!closeEnough && !passedTarget)
+                {
+                    break;
+                }
                 Old_targetPos = targetPos;
+                targetIndex++;
+            }
+        }
+        else
+        {
+            if (Vector3.Distance(carPos_World, target_position1) < next_taget_index)
+            {
+                if (targetIndex < fullPath.Count - 1)
+                {
+                    targetIndex += 1;
+                    Old_targetPos = targetPos;
+                }
             }
         }
 
@@ -620,11 +658,9 @@ public class AIP3FormationCar : MonoBehaviour
             velocityObstacle.neighbourRadius
         );
 
-        GameObject[] obstacleNeighbours = velocityObstacle.GetObstaclesInRadius(
-    transform,
-    obstacleObjects,
-    velocityObstacle.neighbourRadius);
-        bool useVO = NearPathConflict(15f);
+        GameObject[] obstacleNeighbours = new GameObject[0];
+
+        useVO = NearPathConflict(30f);
 
         velocityObstacle.availableVelocitiesDebug = useVO;
 
@@ -638,7 +674,9 @@ public class AIP3FormationCar : MonoBehaviour
                 carNeighbours,
                 obstacleNeighbours
             );
+
         }
+
 
         Vector3 position_error = (targetPos - carPos_World) * 0.1f;
         Vector3 velocity_error = (targetVelocity - my_rigidbody.velocity) * 0.1f;
@@ -680,7 +718,7 @@ public class AIP3FormationCar : MonoBehaviour
             Debug.DrawLine(p - transform.right * s, p + transform.right * s, Color.red);
             Debug.DrawLine(p - transform.forward * s, p + transform.forward * s, Color.red);
             handbrake = 1f;
-            acceleration *= 0.1f;
+            acceleration *= -0.1f;
 
         }
 
@@ -701,7 +739,7 @@ public class AIP3FormationCar : MonoBehaviour
         if (iAmAhead && acceleration > 0f)
         {
             handbrake = 1;
-            acceleration *= 0.1f;
+            acceleration *= -0.1f;
         }
         // final distance reached
         if (targetIndex > fullPath.Count - 2)
@@ -712,11 +750,11 @@ public class AIP3FormationCar : MonoBehaviour
         else
         {
             float Velo_direction = Vector3.Dot(my_rigidbody.velocity.normalized, transform.forward);
-            
+
             // adjust these
             if (Vector3.Dot(transform.forward, my_rigidbody.velocity) > 15f)
             {
-                acceleration *= -0.1f;
+                acceleration *= 0.1f;
                 handbrake = 0f;
 
                 if (Vector3.Dot(transform.forward, my_rigidbody.velocity) > 30f)

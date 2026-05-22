@@ -17,7 +17,9 @@ public class VelocityObstacle
     public float pathWeight = 0.01f;
     public float maxSpeed = 50f;
     public bool availableVelocitiesDebug = false;
+    public float maxAngleDiffRadians = Mathf.PI / 6f;
 
+    public float candidateFanHalfAngleRadians = Mathf.PI / 2f;
     public Rigidbody[] GetNeighboursInRadius(GameObject owner, GameObject[] otherCars, float radius)
     {
 
@@ -88,7 +90,7 @@ public class VelocityObstacle
                 distanceBA = agentRadius + obstacleRadius;
             }
             // adjust
-            float maxAngleDiffRadians = Mathf.PI / 6f;
+
             Vector3 relativeObstaclePosition = obstaclePosition - currentPosition;
             float thetaBA = Mathf.Atan2(relativeObstaclePosition.z, relativeObstaclePosition.x);
             float thetaBADiff = Mathf.Asin((agentRadius + obstacleRadius) / distanceBA);
@@ -131,7 +133,7 @@ public class VelocityObstacle
             Vector3 relativeObstaclePosition = obstaclePosition - currentPosition;
             float thetaBA = Mathf.Atan2(relativeObstaclePosition.z, relativeObstaclePosition.x);
             float thetaBADiff = Mathf.Asin((agentRadius + objectSizeFromThisDirection) / distanceBA);
-            float thetaBALeft = thetaBA + thetaBADiff;
+            thetaBADiff = Mathf.Min(thetaBADiff, maxAngleDiffRadians); float thetaBALeft = thetaBA + thetaBADiff;
             float thetaBARight = thetaBA - thetaBADiff;
 
             allVO.Add(new VO(
@@ -167,7 +169,7 @@ public class VelocityObstacle
             }
 
             float theta = Mathf.Atan2(ownerTransform.forward.z, ownerTransform.forward.x)
-                + i * Mathf.PI / (2f * angleResolution);
+    + i * candidateFanHalfAngleRadians / angleResolution;
 
             for (int j = velocityStart; j < velocityResolution; j++)
             {
