@@ -3,6 +3,7 @@
 ---
 
 The following should be the easiest way to install and run this project. 
+This project was developed with Unity 2022.3.15f1 LTS.
 
 1. Clone this repo and the related [Unity Assets package](https://gits-15.sys.kth.se/DD2438/MASUnityAssets)
 2. Place them in a \<parent\> directory such that the repos are sibling folders. I.e.
