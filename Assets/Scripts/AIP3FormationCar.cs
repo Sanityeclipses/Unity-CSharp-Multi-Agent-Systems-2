@@ -19,10 +19,8 @@ public class AIP3FormationCar : MonoBehaviour
     [Header("Controller")]
     [SerializeField]
     Rigidbody my_rigidbody;
-    private float speedLogTimer = 0f;
 
     List<Vector3> waypoints = new List<Vector3>();
-    List<Node> classNodes;
     public bool hasPassedCurrentGate = false;
     List<Vector3> fullPath = new List<Vector3>();
     private BoxCollider carCollider;
@@ -38,8 +36,6 @@ public class AIP3FormationCar : MonoBehaviour
     private VelocityObstacle velocityObstacle;
     private GameObject[] obstacleObjects;
     CarController leader;
-    Vector3 gatePosition;
-    [Header("Virtual Structure")]
     int leaderNumber = 2; // from left to right 2 4 0 3 1
     private int targetIndex = 0;
     List<int> gatePathIndices = new List<int>();
@@ -584,7 +580,6 @@ public class AIP3FormationCar : MonoBehaviour
         }
 
 
-
         float myRemainingPercent = RemainingPercentToGate(currentGateIndex);
         float maxRemainingPercent = myRemainingPercent;
 
@@ -598,7 +593,6 @@ public class AIP3FormationCar : MonoBehaviour
         }
 
         // adjust how how of the distance in percentage that we consider em as being ahead
-        // 1% (0.01) not good
         bool iAmAhead = myRemainingPercent < maxRemainingPercent - 0.01f;
         Vector3 carPos_World = transform.position;
         float forwardSpeed = Vector3.Dot(my_rigidbody.velocity, transform.forward);
