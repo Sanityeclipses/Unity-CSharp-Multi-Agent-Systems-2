@@ -386,8 +386,6 @@ public class AIP4FormationDrone : MonoBehaviour
 
     private void FixedUpdate()
     {
-        float max_speed = m_Drone.max_speed;
-        float cur_speed = my_rigidbody.velocity.magnitude;
 
         Vector3 brake = Vector3.zero;
         Vector3 horizon = new Vector3(transform.right.x, 0, transform.right.z);
@@ -465,8 +463,10 @@ public class AIP4FormationDrone : MonoBehaviour
 
         float aheadAmount = leaderDistance - myDistance;
 
-        if (aheadAmount > 1f)
+        // if its ahead and moving, breaks
+        if (aheadAmount > 1f && my_rigidbody.velocity.magnitude > 0.1f)
         {
+
             desired_acceleration -= aheadAmount * my_rigidbody.velocity.normalized;
         }
         // if the leader is ahead
@@ -482,7 +482,7 @@ public class AIP4FormationDrone : MonoBehaviour
 
             float leaderAheadAmount = maxDistance - myDistance;
 
-            if (leaderAheadAmount > 1f)
+            if (leaderAheadAmount > 1f && my_rigidbody.velocity.magnitude > 0.1f)
             {
                 desired_acceleration -= leaderAheadAmount * my_rigidbody.velocity.normalized;
             }
@@ -512,10 +512,10 @@ public class AIP4FormationDrone : MonoBehaviour
 
         }
         // not sure if it is needed
-        if (HandleStuckRecovery(shouldStopAtGate))
-        {
-            return;
-        }
+        // if (HandleStuckRecovery(shouldStopAtGate))
+        // {
+        //     return;
+        // }
         if (iAmAhead)
         {
             Vector3 p = transform.position + Vector3.up * 3f;

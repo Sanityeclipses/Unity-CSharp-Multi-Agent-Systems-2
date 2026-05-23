@@ -6,6 +6,8 @@ using Vector3 = UnityEngine.Vector3;
 
 public class VelocityObstacle
 {
+    public bool skipCandidateFanEdges = true;
+
     public float neighbourRadius = 70f;
     public float agentRadius = 3f;
     public float obstacleRadius = 3f;
@@ -133,7 +135,8 @@ public class VelocityObstacle
             Vector3 relativeObstaclePosition = obstaclePosition - currentPosition;
             float thetaBA = Mathf.Atan2(relativeObstaclePosition.z, relativeObstaclePosition.x);
             float thetaBADiff = Mathf.Asin((agentRadius + objectSizeFromThisDirection) / distanceBA);
-            thetaBADiff = Mathf.Min(thetaBADiff, maxAngleDiffRadians); float thetaBALeft = thetaBA + thetaBADiff;
+            thetaBADiff = Mathf.Min(thetaBADiff, maxAngleDiffRadians);
+            float thetaBALeft = thetaBA + thetaBADiff;
             float thetaBARight = thetaBA - thetaBADiff;
 
             allVO.Add(new VO(
@@ -163,7 +166,7 @@ public class VelocityObstacle
 
         for (int i = -angleResolution; i < angleResolution; i++)
         {
-            if (Mathf.Abs(i) >= angleResolution - 1)
+            if (skipCandidateFanEdges && Mathf.Abs(i) >= angleResolution - 1)
             {
                 continue;
             }

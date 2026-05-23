@@ -128,11 +128,9 @@ public class AIP1TrafficCar : MonoBehaviour
                 1000f
             );
         }
-
         targetIndex = 0;
         targetPos = mapManager.grid.LocalToWorld(fullPath[0]);
         Old_targetPos = targetPos;
-
     }
 
     private void FixedUpdate()
